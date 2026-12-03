@@ -68,54 +68,56 @@ export function SalesBreakdown({
       </Card>
 
       {/* Desglose por Producto */}
-      <Card className="overflow-hidden bg-card lg:col-span-2">
+      <Card className="bg-card lg:col-span-2">
         <CardHeader>
           <CardTitle className="text-lg">Por Producto</CardTitle>
           <CardDescription>
             Detalle de unidades vendidas e ingresos generados
           </CardDescription>
         </CardHeader>
-        <CardContent className="p-0">
+        <CardContent>
           {productBreakdown.length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">
+            <p className="rounded-lg border border-dashed border-border py-10 text-center text-sm text-muted-foreground">
               No hay productos vendidos en esta jornada.
             </p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-secondary/50 hover:bg-secondary/50">
-                  <TableHead>Producto</TableHead>
-                  <TableHead>Categoría</TableHead>
-                  <TableHead className="text-right">Cantidad</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {productBreakdown.map((item) => (
-                  <TableRow key={item.key}>
-                    <TableCell>
-                      <div className="font-medium text-foreground">
-                        {item.name}
-                      </div>
-                      {item.variant && (
-                        <div className="text-xs text-muted-foreground">
-                          {item.variant}
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">{item.categoryName}</Badge>
-                    </TableCell>
-                    <TableCell className="text-right font-semibold">
-                      {item.quantity}
-                    </TableCell>
-                    <TableCell className="text-right font-bold text-primary">
-                      {formatCurrency(item.total)}
-                    </TableCell>
+            <div className="overflow-hidden rounded-lg border border-border">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-secondary/50 hover:bg-secondary/50">
+                    <TableHead>Producto</TableHead>
+                    <TableHead>Categoría</TableHead>
+                    <TableHead className="text-right">Cantidad</TableHead>
+                    <TableHead className="text-right">Total</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {productBreakdown.map((item) => (
+                    <TableRow key={item.key}>
+                      <TableCell>
+                        <div className="font-medium text-foreground">
+                          {item.name}
+                        </div>
+                        {item.variant && (
+                          <div className="text-xs text-muted-foreground">
+                            {item.variant}
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary">{item.categoryName}</Badge>
+                      </TableCell>
+                      <TableCell className="text-right font-semibold">
+                        {item.quantity}
+                      </TableCell>
+                      <TableCell className="text-right font-bold text-primary">
+                        {formatCurrency(item.total)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </CardContent>
       </Card>

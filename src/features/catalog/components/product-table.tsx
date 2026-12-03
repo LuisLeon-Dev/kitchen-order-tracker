@@ -137,10 +137,10 @@ export function ProductTable({
         </Button>
       </div>
 
-      <Card className="overflow-hidden bg-card">
-        <CardContent className="p-0">
+      <Card className="bg-card">
+        <CardContent>
           {filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-12 text-center text-sm text-muted-foreground">
+            <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border py-12 text-center text-sm text-muted-foreground">
               <p>
                 {categories.length === 0
                   ? "Para agregar productos primero debes crear al menos una categoría."
@@ -153,7 +153,8 @@ export function ProductTable({
               )}
             </div>
           ) : (
-            <Table>
+            <div className="overflow-hidden rounded-lg border border-border">
+              <Table>
               <TableHeader>
                 <TableRow className="bg-secondary/50 hover:bg-secondary/50">
                   <TableHead>Producto</TableHead>
@@ -254,6 +255,7 @@ export function ProductTable({
                 })}
               </TableBody>
             </Table>
+            </div>
           )}
         </CardContent>
       </Card>

@@ -1,7 +1,10 @@
 "use client";
 
-import { Clock, MessageSquareText } from "lucide-react";
+import { useTransition } from "react";
+import { CheckCircle2, Clock, MessageSquareText } from "lucide-react";
+import { toast } from "sonner";
 import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
 import {
   Card,
   CardContent,
@@ -13,6 +16,7 @@ import {
   formatOrderNumber,
   formatTime,
 } from "@/shared/lib/formatters";
+import { completeOrderAction } from "../actions/order-actions";
 import type { OrderWithItems } from "../queries/order-queries";
 
 interface OrderCardProps {
@@ -21,7 +25,22 @@ interface OrderCardProps {
 }
 
 export function OrderCard({ order, onSelect }: OrderCardProps) {
+  const [isCompleting, startTransition] = useTransition();
   const isPending = order.status === "pending";
+
+  function handleQuickComplete(e: React.MouseEvent) {
+    e.stopPropagation();
+    startTransition(async () => {
+      const result = await completeOrderAction({ order_id: order.id });
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success(
+        `Pedido ${formatOrderNumber(order.order_number)} completado.`
+      );
+    });
+  }
 
   return (
     <Card
@@ -83,13 +102,29 @@ export function OrderCard({ order, onSelect }: OrderCardProps) {
           </div>
         )}
 
-        <div className="flex items-center justify-between border-t border-border pt-2.5">
-          <span className="text-xs font-medium text-muted-foreground">
-            Total a pagar
-          </span>
-          <span className="text-lg font-bold text-primary">
-            {formatCurrency(Number(order.total))}
-          </span>
+        <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5">
+          <div>
+            <span className="block text-[11px] font-medium text-muted-foreground">
+              Total a pagar
+            </span>
+            <span className="text-lg font-bold text-primary">
+              {formatCurrency(Number(order.total))}
+            </span>
+          </div>
+
+          {isPending && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleQuickComplete}
+              onKeyDown={(e) => e.stopPropagation()}
+              disabled={isCompleting}
+              className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              {isCompleting ? "Completando..." : "Completar"}
+            </Button>
+          )}
         </div>
       </CardContent>
     </Card>

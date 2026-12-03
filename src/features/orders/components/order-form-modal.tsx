@@ -87,6 +87,39 @@ export function OrderFormModal({
     });
   }, [availableProducts, selectedCategory, search]);
 
+  const groupedProducts = useMemo(() => {
+    const byCategory = new Map<string, ProductWithCategory[]>();
+    for (const product of filteredProducts) {
+      const list = byCategory.get(product.category_id) ?? [];
+      list.push(product);
+      byCategory.set(product.category_id, list);
+    }
+
+    const groups: Array<{
+      id: string;
+      name: string;
+      items: ProductWithCategory[];
+    }> = [];
+
+    for (const cat of categories) {
+      const items = byCategory.get(cat.id);
+      if (items && items.length > 0) {
+        groups.push({ id: cat.id, name: cat.name, items });
+        byCategory.delete(cat.id);
+      }
+    }
+
+    for (const [catId, items] of byCategory.entries()) {
+      groups.push({
+        id: catId,
+        name: items[0]?.category?.name ?? "Sin categoría",
+        items,
+      });
+    }
+
+    return groups;
+  }, [filteredProducts, categories]);
+
   const selectedItems = useMemo(() => {
     const map = new Map(products.map((p) => [p.id, p]));
     return Object.entries(quantities)
@@ -239,14 +272,25 @@ export function OrderFormModal({
           </div>
 
           {/* Lista de productos */}
-          <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-border bg-card p-2">
-            {filteredProducts.length === 0 ? (
+          <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-border bg-card p-3">
+            {groupedProducts.length === 0 ? (
               <p className="py-10 text-center text-sm text-muted-foreground">
                 No hay productos disponibles con este filtro.
               </p>
             ) : (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {filteredProducts.map((product) => {
+              <div className="space-y-5">
+                {groupedProducts.map((group) => (
+                  <section key={group.id} className="space-y-2">
+                    <div className="flex items-center justify-between border-b border-border pb-1">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                        {group.name}
+                      </h3>
+                      <span className="text-xs text-muted-foreground">
+                        {group.items.length}
+                      </span>
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {group.items.map((product) => {
                   const qty = quantities[product.id] ?? 0;
                   const lineSubtotal =
                     Math.round(Number(product.price) * qty * 100) / 100;
@@ -318,8 +362,11 @@ export function OrderFormModal({
                         </Button>
                       </div>
                     </div>
-                  );
-                })}
+                      );
+                    })}
+                    </div>
+                  </section>
+                ))}
               </div>
             )}
           </div>

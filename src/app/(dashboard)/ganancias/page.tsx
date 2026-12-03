@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { X } from "lucide-react";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { ClosedSessionsList } from "@/features/analytics/components/closed-sessions-list";
@@ -27,91 +28,91 @@ export default async function GananciasPage({
     getClosedSessions(30),
   ]);
 
-  const targetSession =
-    (requestedSessionId
-      ? activeSession?.id === requestedSessionId
-        ? activeSession
-        : closedSessions.find((s) => s.id === requestedSessionId)
-      : undefined) ??
-    activeSession ??
-    closedSessions[0] ??
-    null;
-
-  const analytics = targetSession
-    ? await getSessionAnalytics(targetSession.id)
+  // Solo desplegamos el detalle si el usuario seleccionó un día explícitamente
+  const selectedSession = requestedSessionId
+    ? activeSession?.id === requestedSessionId
+      ? activeSession
+      : closedSessions.find((s) => s.id === requestedSessionId) ?? null
     : null;
+
+  const [selectedAnalytics, activeAnalytics] = await Promise.all([
+    selectedSession ? getSessionAnalytics(selectedSession.id) : null,
+    activeSession ? getSessionAnalytics(activeSession.id) : null,
+  ]);
+
+  const activeSessionLiveStats =
+    activeSession && activeAnalytics
+      ? {
+          totalSales: activeAnalytics.totalSales,
+          ordersCount: activeAnalytics.completedOrdersCount,
+        }
+      : null;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Ganancias del Día
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Resumen de ventas, ticket promedio y desglose por producto y
-            categoría.
-          </p>
-        </div>
-
-        {activeSession &&
-          targetSession &&
-          targetSession.id !== activeSession.id && (
-            <Button asChild variant="outline" size="sm">
-              <Link href="/ganancias">Volver a jornada actual</Link>
-            </Button>
-          )}
+      <div className="border-b border-border pb-4">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          Ganancias por Día Trabajado
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Selecciona un día de la tabla para ver su resumen de ventas y
+          desglose por producto.
+        </p>
       </div>
 
-      {targetSession && analytics ? (
-        <div className="space-y-6">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Badge
-              className={
-                targetSession.status === "open"
-                  ? "bg-success text-primary-foreground"
-                  : "bg-secondary text-secondary-foreground"
-              }
-            >
-              {targetSession.status === "open"
-                ? "Jornada Actual (Abierta)"
-                : "Jornada Cerrada"}
-            </Badge>
-            <span className="text-sm font-medium text-foreground">
-              {formatDate(targetSession.business_date + "T12:00:00")} · Inicio{" "}
-              {formatTime(targetSession.opened_at)}
-              {targetSession.closed_at &&
-                ` · Cierre ${formatTime(targetSession.closed_at)}`}
-            </span>
+      {/* Tabla principal de días trabajados */}
+      <ClosedSessionsList
+        sessions={closedSessions}
+        activeSession={activeSession}
+        activeSessionLiveStats={activeSessionLiveStats}
+        selectedSessionId={selectedSession?.id}
+      />
+
+      {/* Detalle desplegable solo cuando se selecciona un día */}
+      {selectedSession && selectedAnalytics && (
+        <section className="space-y-4 rounded-xl border border-border bg-card/40 p-4 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-lg font-bold text-foreground">
+                Detalle del{" "}
+                {formatDate(selectedSession.business_date + "T12:00:00")}
+              </h2>
+              <Badge
+                className={
+                  selectedSession.status === "open"
+                    ? "bg-success text-primary-foreground"
+                    : "bg-secondary text-secondary-foreground"
+                }
+              >
+                {selectedSession.status === "open" ? "En curso" : "Cerrado"}
+              </Badge>
+              <span className="text-xs text-muted-foreground">
+                Inicio {formatTime(selectedSession.opened_at)}
+                {selectedSession.closed_at &&
+                  ` · Cierre ${formatTime(selectedSession.closed_at)}`}
+              </span>
+            </div>
+
+            <Button asChild variant="ghost" size="sm" className="gap-1.5">
+              <Link href="/ganancias">
+                <X className="h-4 w-4" />
+                Cerrar detalle
+              </Link>
+            </Button>
           </div>
 
           <DailyEarningsCards
-            totalSales={analytics.totalSales}
-            completedOrdersCount={analytics.completedOrdersCount}
-            averageTicket={analytics.averageTicket}
+            totalSales={selectedAnalytics.totalSales}
+            completedOrdersCount={selectedAnalytics.completedOrdersCount}
+            averageTicket={selectedAnalytics.averageTicket}
           />
 
           <SalesBreakdown
-            productBreakdown={analytics.productBreakdown}
-            categoryBreakdown={analytics.categoryBreakdown}
+            productBreakdown={selectedAnalytics.productBreakdown}
+            categoryBreakdown={selectedAnalytics.categoryBreakdown}
           />
-        </div>
-      ) : (
-        <div className="rounded-xl border border-dashed border-border bg-card/60 py-14 text-center">
-          <p className="text-base font-medium text-foreground">
-            No hay jornadas registradas todavía
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Inicia el día en el Tablero de Cocina para comenzar a registrar
-            ventas.
-          </p>
-        </div>
+        </section>
       )}
-
-      <ClosedSessionsList
-        sessions={closedSessions}
-        selectedSessionId={targetSession?.id}
-      />
     </div>
   );
 }
