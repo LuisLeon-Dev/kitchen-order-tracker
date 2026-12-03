@@ -19,8 +19,11 @@ export function formatOrderNumber(orderNumber: number): string {
   return `#${String(orderNumber).padStart(3, "0")}`;
 }
 
+const TIME_ZONE = "America/El_Salvador";
+
 /**
- * Formatea una fecha/hora a hora local legible (ej. 02:35 PM).
+ * Formatea una fecha/hora a hora local legible (ej. 02:35 p. m.).
+ * Normaliza espacios no separables de ICU para evitar hydration mismatch entre SSR y navegador.
  */
 export function formatTime(dateInput: string | Date): string {
   const date = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
@@ -28,7 +31,10 @@ export function formatTime(dateInput: string | Date): string {
     hour: "2-digit",
     minute: "2-digit",
     hour12: true,
-  }).format(date);
+    timeZone: TIME_ZONE,
+  })
+    .format(date)
+    .replace(/[\u00a0\u202f]/g, " ");
 }
 
 /**
@@ -40,5 +46,8 @@ export function formatDate(dateInput: string | Date): string {
     day: "numeric",
     month: "short",
     year: "numeric",
-  }).format(date);
+    timeZone: TIME_ZONE,
+  })
+    .format(date)
+    .replace(/[\u00a0\u202f]/g, " ");
 }

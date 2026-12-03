@@ -43,6 +43,80 @@ export async function getClosedSessions(
   return data ?? [];
 }
 
+export interface PaginatedSessionsResult {
+  sessions: DailySession[];
+  totalCount: number;
+  availableMonths: string[];
+}
+
+function getMonthDateRange(month: string): { start: string; end: string } {
+  const [yearStr, monthStr] = month.split("-");
+  const year = Number(yearStr);
+  const monthIndex = Number(monthStr); // 1-12
+  const lastDay = new Date(year, monthIndex, 0).getDate();
+  return {
+    start: `${yearStr}-${monthStr}-01`,
+    end: `${yearStr}-${monthStr}-${String(lastDay).padStart(2, "0")}`,
+  };
+}
+
+export async function getClosedSessionsPaginated({
+  page = 1,
+  pageSize = 5,
+  month,
+}: {
+  page?: number;
+  pageSize?: number;
+  month?: string;
+}): Promise<PaginatedSessionsResult> {
+  const supabase = await createClient();
+  const safePage = Math.max(1, page);
+  const from = (safePage - 1) * pageSize;
+  const to = from + pageSize - 1;
+
+  let query = supabase
+    .from("daily_sessions")
+    .select("*", { count: "exact" })
+    .eq("status", "closed")
+    .order("business_date", { ascending: false })
+    .order("opened_at", { ascending: false });
+
+  if (month && /^\d{4}-\d{2}$/.test(month)) {
+    const { start, end } = getMonthDateRange(month);
+    query = query.gte("business_date", start).lte("business_date", end);
+  }
+
+  const [{ data, count, error }, { data: datesData, error: datesError }] =
+    await Promise.all([
+      query.range(from, to),
+      supabase
+        .from("daily_sessions")
+        .select("business_date")
+        .eq("status", "closed")
+        .order("business_date", { ascending: false }),
+    ]);
+
+  if (error) {
+    throw new Error(`Error al cargar historial de jornadas: ${error.message}`);
+  }
+  if (datesError) {
+    throw new Error(`Error al cargar meses disponibles: ${datesError.message}`);
+  }
+
+  const monthSet = new Set<string>();
+  for (const row of datesData ?? []) {
+    if (row.business_date) {
+      monthSet.add(row.business_date.slice(0, 7));
+    }
+  }
+
+  return {
+    sessions: data ?? [],
+    totalCount: count ?? 0,
+    availableMonths: Array.from(monthSet),
+  };
+}
+
 export async function getSessionAnalytics(
   sessionId: string
 ): Promise<SessionAnalytics> {

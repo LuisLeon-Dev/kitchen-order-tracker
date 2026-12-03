@@ -110,7 +110,7 @@ export function ProductTable({
             />
           </div>
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger className="w-48 bg-card">
+            <SelectTrigger className="w-full bg-card sm:w-48">
               <SelectValue placeholder="Categoría" />
             </SelectTrigger>
             <SelectContent>
@@ -153,8 +153,107 @@ export function ProductTable({
               )}
             </div>
           ) : (
-            <div className="overflow-hidden rounded-lg border border-border">
-              <Table>
+            <>
+              {/* Vista tarjetas solo para teléfono (< 640px) */}
+              <div className="space-y-2.5 sm:hidden">
+                {filtered.map((product) => {
+                  const isEditingPrice = editingPriceId === product.id;
+                  return (
+                    <div
+                      key={product.id}
+                      className={`rounded-lg border border-border bg-background/60 p-3.5 ${
+                        !product.is_active ? "opacity-60" : ""
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold text-foreground">
+                            {product.name}
+                          </p>
+                          {product.variant && (
+                            <p className="truncate text-xs text-muted-foreground">
+                              {product.variant}
+                            </p>
+                          )}
+                        </div>
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setEditingProduct(product);
+                            setDialogOpen(true);
+                          }}
+                          aria-label={`Editar ${product.name}`}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                      </div>
+
+                      <div className="mt-2.5 flex items-center justify-between gap-2">
+                        <Badge variant="secondary">
+                          {product.category?.name ?? "Sin categoría"}
+                        </Badge>
+
+                        {isEditingPrice ? (
+                          <div className="flex items-center gap-1.5">
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={priceDraft}
+                              onChange={(e) => setPriceDraft(e.target.value)}
+                              className="h-8 w-20 bg-card"
+                              aria-label="Nuevo precio"
+                            />
+                            <Button
+                              size="icon-xs"
+                              onClick={() => handleSaveQuickPrice(product.id)}
+                              disabled={isPending}
+                              aria-label="Guardar precio"
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingPriceId(product.id);
+                              setPriceDraft(String(product.price));
+                            }}
+                            className="text-base font-bold text-primary hover:underline"
+                          >
+                            {formatCurrency(product.price)}
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="mt-2.5 flex items-center justify-between border-t border-border pt-2.5">
+                        <span className="text-xs text-muted-foreground">
+                          Disponibilidad
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-medium text-foreground">
+                            {product.is_active ? "Activo" : "Agotado"}
+                          </span>
+                          <Switch
+                            checked={product.is_active}
+                            onCheckedChange={(checked) =>
+                              handleToggleActive(product, checked)
+                            }
+                            disabled={isPending}
+                            aria-label={`Disponibilidad de ${product.name}`}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Vista tabla para tablet y escritorio (≥ 640px) */}
+              <div className="hidden overflow-hidden rounded-lg border border-border sm:block">
+                <Table>
               <TableHeader>
                 <TableRow className="bg-secondary/50 hover:bg-secondary/50">
                   <TableHead>Producto</TableHead>
@@ -255,7 +354,8 @@ export function ProductTable({
                 })}
               </TableBody>
             </Table>
-            </div>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

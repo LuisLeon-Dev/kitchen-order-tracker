@@ -53,7 +53,7 @@ export function OrderCard({ order, onSelect }: OrderCardProps) {
           onSelect(order);
         }
       }}
-      className="cursor-pointer border-border bg-card transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-md focus-visible:outline-2 focus-visible:outline-ring"
+      className="min-w-0 cursor-pointer overflow-hidden border-border bg-card transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-md focus-visible:outline-2 focus-visible:outline-ring"
     >
       <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-3">
         <div className="min-w-0">

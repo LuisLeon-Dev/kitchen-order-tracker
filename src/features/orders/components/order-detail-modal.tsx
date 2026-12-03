@@ -94,7 +94,7 @@ export function OrderDetailModal({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="bg-popover sm:max-w-lg">
+        <DialogContent className="max-h-[92dvh] overflow-y-auto bg-popover p-4 sm:max-w-lg sm:p-6">
           <DialogHeader>
             <div className="flex items-center justify-between gap-2 pr-6">
               <DialogTitle className="flex items-center gap-2.5 text-xl">
