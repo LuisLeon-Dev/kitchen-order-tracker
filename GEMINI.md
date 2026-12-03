@@ -46,3 +46,25 @@ No crear carpetas globales genéricas como `src/components/` o `src/actions/` fu
 - **Catálogos:**
   - Los productos agotados o descontinuados se marcan con `is_active = false` en lugar de eliminarse físicamente, preservando la integridad de pedidos históricos.
 - **Terminología en documentación y código:** Mantener nombres genéricos de dominio restaurantero (platillos, productos, especialidades, bebidas, variantes) en documentación, comentarios e interfaz base.
+
+---
+
+## 5. Sistema de Diseño y Paleta de Colores (Identidad Visual)
+Toda la interfaz de usuario (Tailwind CSS + variables CSS de **shadcn/ui**) debe diseñarse estrictamente alrededor de la paleta oficial extraída del logotipo (**Naranja Terracota, Crema y Negro Carbón**):
+
+- **Colores Base (Tokens Obligatorios):**
+  - **Naranja Terracota (`#E05828` / hover `#C84A1E`):** Color primario (`--primary`). Uso exclusivo para acciones principales (CTAs: *Nuevo Pedido*, *Iniciar el día*, *Completar*), estado activo en navegación, totales destacados y acentos de marca. Texto sobre primario: Crema claro (`#FAF8EE`).
+  - **Crema Base (`#F8F8E8` / `#FAF8EE`):** Fondo principal de la aplicación (`--background`).
+  - **Blanco Cálido (`#FFFDF7`):** Fondo de tarjetas (`--card`), modales (`--popover`) y tablas para asegurar máxima legibilidad en cocina.
+  - **Crema Tostado / Arena (`#F3E8CE` y `#E0B888`):** Superficies secundarias (`--secondary`, `--muted`), estados hover suaves, bordes cálidos (`--border`: `#E6DBC2`) y resaltado de **notas para cocina**.
+  - **Negro Carbón (`#171412`):** Texto principal (`--foreground`), títulos, números correlativos (`#001`) y elementos de contraste alto (ej. barra lateral oscura opcional o botones secundarios oscuros).
+  - **Marrón Espresso (`#5C4B40` / `#501000`):** Texto secundario (`--muted-foreground`), subtítulos y etiquetas de apoyo.
+
+- **Reglas de Aplicación en UI:**
+  - **Prohibido usar colores genéricos fuera de paleta** (como azul por defecto de shadcn o grises fríos) en botones, enlaces o focos (`--ring` debe usar `#E05828`).
+  - **Jerarquía y Contraste (Cocina/Caja):** Las tarjetas de pedido deben usar fondo Blanco Cálido sobre fondo Crema Base, con texto en Negro Carbón para lectura rápida a distancia.
+  - **Estados Operativos:**
+    - *Pendiente / En preparación:* Naranja Terracota (`#E05828`).
+    - *Notas especiales:* Fondo Crema Tostado (`#F3E8CE`) con borde/ícono Naranja Terracota (`#E05828`) y texto Negro Carbón.
+    - *Completado:* Verde bosque cálido (`#15803D`) en badge discreto.
+    - *Cancelar / Destructivo:* Rojo (`#DC2626`).
