@@ -35,6 +35,17 @@ export const orderIdSchema = z.object({
   order_id: z.string().uuid("ID de pedido inválido."),
 });
 
+export const completeOrderSchema = z.object({
+  order_id: z.string().uuid("ID de pedido inválido."),
+  amount_paid: z.coerce
+    .number()
+    .min(0, "El efectivo recibido no puede ser negativo.")
+    .max(99999.99, "Monto máximo excedido.")
+    .optional()
+    .nullable(),
+});
+
 export type OrderItemInput = z.infer<typeof orderItemInputSchema>;
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 export type UpdateOrderInput = z.infer<typeof updateOrderSchema>;
+export type CompleteOrderInput = z.infer<typeof completeOrderSchema>;

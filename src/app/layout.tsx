@@ -17,6 +17,10 @@ export const metadata: Metadata = {
   title: "Control de Pedidos — Restaurante",
   description:
     "Sistema de gestión y control de pedidos para cocina y caja en tiempo real.",
+  icons: {
+    icon: "/logo.JPG",
+    apple: "/logo.JPG",
+  },
 };
 
 export default function RootLayout({

@@ -25,11 +25,9 @@ import {
   formatOrderNumber,
   formatTime,
 } from "@/shared/lib/formatters";
-import {
-  completeOrderAction,
-  deleteOrderAction,
-} from "../actions/order-actions";
+import { deleteOrderAction } from "../actions/order-actions";
 import type { OrderWithItems } from "../queries/order-queries";
+import { CompleteOrderPaymentDialog } from "./complete-order-payment-dialog";
 
 interface OrderCardProps {
   order: OrderWithItems;
@@ -37,23 +35,17 @@ interface OrderCardProps {
 }
 
 export function OrderCard({ order, onSelect }: OrderCardProps) {
-  const [isCompleting, startCompleting] = useTransition();
   const [isDeleting, startDeleting] = useTransition();
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const isPending = order.status === "pending";
 
-  function handleQuickComplete(e: React.MouseEvent) {
+  const amountPaid = Number(order.amount_paid ?? order.total);
+  const changeGiven = Number(order.change_given ?? 0);
+
+  function handleOpenPayment(e: React.MouseEvent) {
     e.stopPropagation();
-    startCompleting(async () => {
-      const result = await completeOrderAction({ order_id: order.id });
-      if (!result.success) {
-        toast.error(result.error);
-        return;
-      }
-      toast.success(
-        `Pedido ${formatOrderNumber(order.order_number)} completado.`
-      );
-    });
+    setPaymentDialogOpen(true);
   }
 
   function handleDelete() {
@@ -143,6 +135,12 @@ export function OrderCard({ order, onSelect }: OrderCardProps) {
               <span className="text-lg font-bold text-primary">
                 {formatCurrency(Number(order.total))}
               </span>
+              {!isPending && (
+                <span className="block text-[11px] text-muted-foreground">
+                  Pagó {formatCurrency(amountPaid)} · Cambio{" "}
+                  {formatCurrency(changeGiven)}
+                </span>
+              )}
             </div>
 
             <div
@@ -160,7 +158,7 @@ export function OrderCard({ order, onSelect }: OrderCardProps) {
                   e.stopPropagation();
                   setConfirmDeleteOpen(true);
                 }}
-                disabled={isCompleting || isDeleting}
+                disabled={isDeleting}
                 className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
               >
                 <Trash2 className="h-4 w-4" />
@@ -170,12 +168,12 @@ export function OrderCard({ order, onSelect }: OrderCardProps) {
                 <Button
                   type="button"
                   size="sm"
-                  onClick={handleQuickComplete}
-                  disabled={isCompleting || isDeleting}
+                  onClick={handleOpenPayment}
+                  disabled={isDeleting}
                   className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  {isCompleting ? "Completando..." : "Completar"}
+                  Completar
                 </Button>
               )}
             </div>
@@ -210,6 +208,12 @@ export function OrderCard({ order, onSelect }: OrderCardProps) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <CompleteOrderPaymentDialog
+        order={order}
+        open={paymentDialogOpen}
+        onOpenChange={setPaymentDialogOpen}
+      />
     </>
   );
 }

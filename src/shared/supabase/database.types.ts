@@ -113,6 +113,8 @@ export interface Database {
           notes: string | null;
           status: OrderStatus;
           total: number;
+          amount_paid: number | null;
+          change_given: number | null;
           created_at: string;
           completed_at: string | null;
         };
@@ -124,6 +126,8 @@ export interface Database {
           notes?: string | null;
           status?: OrderStatus;
           total?: number;
+          amount_paid?: number | null;
+          change_given?: number | null;
           created_at?: string;
           completed_at?: string | null;
         };
@@ -135,6 +139,8 @@ export interface Database {
           notes?: string | null;
           status?: OrderStatus;
           total?: number;
+          amount_paid?: number | null;
+          change_given?: number | null;
           created_at?: string;
           completed_at?: string | null;
         };

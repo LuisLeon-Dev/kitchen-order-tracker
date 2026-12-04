@@ -82,6 +82,6 @@ La interfaz utiliza Tailwind CSS v4 y variables CSS en `src/app/globals.css` bas
 ---
 
 ## 5. Evolución hacia Fase 2
-- **Autenticación y Roles (RBAC):** Incorporar **Supabase Auth** en `src/shared/supabase/` y reemplazar las políticas RLS de Fase 1 en `0003_rls_phase1_policies.sql` por reglas basadas en `auth.uid()` y roles (`caja`, `cocina`, `admin`).
+- **Autenticación, Roles (RBAC) y Pantallas Separadas:** Incorporar **Supabase Auth** en `src/shared/supabase/` y reemplazar las políticas RLS de Fase 1 en `0003_rls_phase1_policies.sql` por reglas basadas en `auth.uid()` y roles (`caja`, `cocina`, `admin`), separando las capacidades de **Cocina** (tablero de preparación y marcado de entrega) y **Caja** (toma de pedidos, cobro y cierre de jornada).
 - **Notificaciones de Nuevos Pedidos:** Reaccionar a eventos `INSERT` en `useOrdersSubscription` con alertas visuales (`sonner`), aviso sonoro con botón de activar/silenciar para cocina y notificaciones nativas del navegador (Web Notifications API).
 - **Reportes Avanzados:** Exportación de cierres diarios/mensuales y métricas históricas ampliadas.

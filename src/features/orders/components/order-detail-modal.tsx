@@ -35,10 +35,8 @@ import {
   formatTime,
 } from "@/shared/lib/formatters";
 import type { OrderWithItems } from "../queries/order-queries";
-import {
-  cancelOrderAction,
-  completeOrderAction,
-} from "../actions/order-actions";
+import { cancelOrderAction } from "../actions/order-actions";
+import { CompleteOrderPaymentDialog } from "./complete-order-payment-dialog";
 
 interface OrderDetailModalProps {
   order: OrderWithItems | null;
@@ -54,26 +52,14 @@ export function OrderDetailModal({
   onEdit,
 }: OrderDetailModalProps) {
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
+  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   if (!order) return null;
 
   const isOrderPending = order.status === "pending";
-
-  function handleComplete() {
-    if (!order) return;
-    startTransition(async () => {
-      const result = await completeOrderAction({ order_id: order.id });
-      if (!result.success) {
-        toast.error(result.error);
-        return;
-      }
-      toast.success(
-        `Pedido ${formatOrderNumber(order.order_number)} completado.`
-      );
-      onOpenChange(false);
-    });
-  }
+  const amountPaid = Number(order.amount_paid ?? order.total);
+  const changeGiven = Number(order.change_given ?? 0);
 
   function handleCancel() {
     if (!order) return;
@@ -175,13 +161,21 @@ export function OrderDetailModal({
             <Separator />
 
             {/* Total */}
-            <div className="flex items-center justify-between px-1">
-              <span className="text-base font-semibold text-foreground">
-                Total del pedido
-              </span>
-              <span className="text-2xl font-bold text-primary">
-                {formatCurrency(Number(order.total))}
-              </span>
+            <div className="space-y-1.5 px-1">
+              <div className="flex items-center justify-between">
+                <span className="text-base font-semibold text-foreground">
+                  Total del pedido
+                </span>
+                <span className="text-2xl font-bold text-primary">
+                  {formatCurrency(Number(order.total))}
+                </span>
+              </div>
+              {!isOrderPending && (
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>Efectivo recibido: {formatCurrency(amountPaid)}</span>
+                  <span>Cambio entregado: {formatCurrency(changeGiven)}</span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -215,11 +209,11 @@ export function OrderDetailModal({
               <Button
                 type="button"
                 className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
-                onClick={handleComplete}
+                onClick={() => setPaymentDialogOpen(true)}
                 disabled={isPending}
               >
                 <CheckCircle2 className="h-4 w-4" />
-                {isPending ? "Completando..." : "Marcar como Completado"}
+                Completar
               </Button>
             </DialogFooter>
           )}
@@ -252,6 +246,13 @@ export function OrderDetailModal({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <CompleteOrderPaymentDialog
+        order={order}
+        open={paymentDialogOpen}
+        onOpenChange={setPaymentDialogOpen}
+        onCompleted={() => onOpenChange(false)}
+      />
     </>
   );
 }

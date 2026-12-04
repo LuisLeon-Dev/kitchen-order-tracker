@@ -5,6 +5,7 @@ import { createClient } from "@/shared/supabase/server";
 import type { Order } from "@/shared/supabase/database.types";
 import { fail, ok, type ActionResult } from "@/shared/lib/action-result";
 import {
+  completeOrderSchema,
   createOrderSchema,
   orderIdSchema,
   updateOrderSchema,
@@ -219,17 +220,46 @@ export async function updateOrderAction(
 export async function completeOrderAction(
   input: unknown
 ): Promise<ActionResult<Order>> {
-  const parsed = orderIdSchema.safeParse(input);
+  const parsed = completeOrderSchema.safeParse(input);
   if (!parsed.success) {
-    return fail(parsed.error.issues[0]?.message ?? "ID inválido.");
+    return fail(parsed.error.issues[0]?.message ?? "Datos de cobro inválidos.");
   }
 
   const supabase = await createClient();
+
+  const { data: existingOrder, error: fetchError } = await supabase
+    .from("orders")
+    .select("id, total, status")
+    .eq("id", parsed.data.order_id)
+    .maybeSingle();
+
+  if (fetchError) {
+    return fail(fetchError.message);
+  }
+  if (!existingOrder || existingOrder.status !== "pending") {
+    return fail("El pedido no existe o ya no está pendiente.");
+  }
+
+  const orderTotal = roundCurrency(Number(existingOrder.total));
+  const rawAmountPaid = parsed.data.amount_paid;
+  const resolvedAmountPaid =
+    rawAmountPaid === undefined || rawAmountPaid === null
+      ? orderTotal
+      : roundCurrency(rawAmountPaid);
+
+  if (resolvedAmountPaid < orderTotal) {
+    return fail("El efectivo recibido no puede ser menor al total del pedido.");
+  }
+
+  const changeGiven = roundCurrency(resolvedAmountPaid - orderTotal);
+
   const { data, error } = await supabase
     .from("orders")
     .update({
       status: "completed",
       completed_at: new Date().toISOString(),
+      amount_paid: resolvedAmountPaid,
+      change_given: changeGiven,
     })
     .eq("id", parsed.data.order_id)
     .eq("status", "pending")

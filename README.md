@@ -123,7 +123,7 @@ Abre [http://localhost:3000](http://localhost:3000) en tu navegador.
 
 ## Hoja de Ruta (Siguientes Fases)
 
-- [ ] **Autenticación y Roles (Fase 2):** Inicio de sesión con Supabase Auth y políticas RLS granulares por rol (`caja`, `cocina`, `admin`).
+- [ ] **Autenticación, Roles y Pantallas Separadas (Fase 2):** Inicio de sesión con Supabase Auth, políticas RLS granulares por rol (`caja`, `cocina`, `admin`) y separación de flujo entre vista de **Cocina** (solo preparación / marcar listo) y vista de **Caja** (toma de pedidos, cobro y cierre de día).
 - [ ] **Notificaciones de Nuevos Pedidos:** Alertas visuales (toast), timbre sonoro con control de silencio para cocina y notificaciones del navegador ante nuevos pedidos (`INSERT` en Supabase Realtime).
 - [ ] **Reportes y Exportación:** Exportación de resúmenes diarios/mensuales (CSV/PDF) y comparativas entre períodos.
 - [ ] **Pruebas Automatizadas:** Suite de tests unitarios/integración para Server Actions y flujos críticos.
