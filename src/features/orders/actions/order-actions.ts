@@ -274,3 +274,46 @@ export async function cancelOrderAction(
   revalidateOrderPaths();
   return ok(data);
 }
+
+export async function deleteOrderAction(
+  input: unknown
+): Promise<ActionResult<{ id: string }>> {
+  const parsed = orderIdSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail(parsed.error.issues[0]?.message ?? "ID inválido.");
+  }
+
+  const supabase = await createClient();
+
+  const { data: existingOrder, error: orderError } = await supabase
+    .from("orders")
+    .select("id, session_id")
+    .eq("id", parsed.data.order_id)
+    .maybeSingle();
+
+  if (orderError || !existingOrder) {
+    return fail("El pedido no existe.");
+  }
+
+  const { data: session, error: sessionError } = await supabase
+    .from("daily_sessions")
+    .select("status")
+    .eq("id", existingOrder.session_id)
+    .maybeSingle();
+
+  if (sessionError || !session || session.status !== "open") {
+    return fail("Solo puedes eliminar pedidos de la jornada activa.");
+  }
+
+  const { error: deleteError } = await supabase
+    .from("orders")
+    .delete()
+    .eq("id", existingOrder.id);
+
+  if (deleteError) {
+    return fail(deleteError.message);
+  }
+
+  revalidateOrderPaths();
+  return ok({ id: existingOrder.id });
+}

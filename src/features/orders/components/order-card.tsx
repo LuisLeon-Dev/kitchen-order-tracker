@@ -1,8 +1,17 @@
 "use client";
 
-import { useTransition } from "react";
-import { CheckCircle2, Clock, MessageSquareText } from "lucide-react";
+import { useState, useTransition } from "react";
+import { CheckCircle2, Clock, MessageSquareText, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/shared/components/ui/alert-dialog";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -16,7 +25,10 @@ import {
   formatOrderNumber,
   formatTime,
 } from "@/shared/lib/formatters";
-import { completeOrderAction } from "../actions/order-actions";
+import {
+  completeOrderAction,
+  deleteOrderAction,
+} from "../actions/order-actions";
 import type { OrderWithItems } from "../queries/order-queries";
 
 interface OrderCardProps {
@@ -25,12 +37,14 @@ interface OrderCardProps {
 }
 
 export function OrderCard({ order, onSelect }: OrderCardProps) {
-  const [isCompleting, startTransition] = useTransition();
+  const [isCompleting, startCompleting] = useTransition();
+  const [isDeleting, startDeleting] = useTransition();
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const isPending = order.status === "pending";
 
   function handleQuickComplete(e: React.MouseEvent) {
     e.stopPropagation();
-    startTransition(async () => {
+    startCompleting(async () => {
       const result = await completeOrderAction({ order_id: order.id });
       if (!result.success) {
         toast.error(result.error);
@@ -42,91 +56,160 @@ export function OrderCard({ order, onSelect }: OrderCardProps) {
     });
   }
 
+  function handleDelete() {
+    startDeleting(async () => {
+      const result = await deleteOrderAction({ order_id: order.id });
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success(
+        `Pedido ${formatOrderNumber(order.order_number)} eliminado.`
+      );
+      setConfirmDeleteOpen(false);
+    });
+  }
+
   return (
-    <Card
-      role="button"
-      tabIndex={0}
-      onClick={() => onSelect(order)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onSelect(order);
-        }
-      }}
-      className="min-w-0 cursor-pointer overflow-hidden border-border bg-card transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-md focus-visible:outline-2 focus-visible:outline-ring"
-    >
-      <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-lg font-bold text-foreground">
-              {formatOrderNumber(order.order_number)}
-            </span>
-            <span className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Clock className="h-3.5 w-3.5" />
-              {formatTime(order.created_at)}
-            </span>
-          </div>
-          <CardTitle className="mt-1 truncate text-base font-semibold text-foreground">
-            {order.customer_name}
-          </CardTitle>
-        </div>
-
-        <Badge
-          className={
-            isPending
-              ? "shrink-0 bg-primary text-primary-foreground"
-              : "shrink-0 bg-success text-primary-foreground"
+    <>
+      <Card
+        role="button"
+        tabIndex={0}
+        onClick={() => onSelect(order)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onSelect(order);
           }
-        >
-          {isPending ? "Pendiente" : "Completado"}
-        </Badge>
-      </CardHeader>
-
-      <CardContent className="space-y-3">
-        <ul className="space-y-1 text-sm text-foreground">
-          {order.order_items.map((item) => (
-            <li key={item.id} className="flex items-baseline gap-1.5">
-              <span className="font-bold text-primary">{item.quantity}x</span>
-              <span className="truncate">
-                {item.product_name_snapshot}
-                {item.variant_snapshot ? ` (${item.variant_snapshot})` : ""}
+        }}
+        className="flex h-full min-w-0 cursor-pointer flex-col justify-between gap-3 overflow-hidden border-border bg-card py-4 transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-md focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 space-y-0 px-4 pb-0">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="font-mono text-lg font-bold text-foreground">
+                {formatOrderNumber(order.order_number)}
               </span>
-            </li>
-          ))}
-        </ul>
-
-        {order.notes && (
-          <div className="flex items-start gap-2 rounded-md border border-primary/40 bg-secondary px-3 py-2 text-xs text-foreground">
-            <MessageSquareText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-            <p className="line-clamp-2 font-medium">{order.notes}</p>
-          </div>
-        )}
-
-        <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5">
-          <div>
-            <span className="block text-[11px] font-medium text-muted-foreground">
-              Total a pagar
-            </span>
-            <span className="text-lg font-bold text-primary">
-              {formatCurrency(Number(order.total))}
-            </span>
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Clock className="h-3.5 w-3.5 shrink-0" />
+                {formatTime(order.created_at)}
+              </span>
+            </div>
+            <CardTitle className="mt-1 truncate text-base font-semibold text-foreground">
+              {order.customer_name}
+            </CardTitle>
           </div>
 
-          {isPending && (
+          <Badge
+            className={
+              isPending
+                ? "shrink-0 bg-primary text-primary-foreground"
+                : "shrink-0 bg-success text-primary-foreground"
+            }
+          >
+            {isPending ? "Pendiente" : "Completado"}
+          </Badge>
+        </CardHeader>
+
+        <CardContent className="flex flex-1 flex-col justify-between gap-3 px-4 pt-1">
+          <div className="space-y-3">
+            <ul className="space-y-1 text-sm text-foreground">
+              {order.order_items.map((item) => (
+                <li key={item.id} className="flex items-baseline gap-1.5">
+                  <span className="shrink-0 font-bold text-primary">
+                    {item.quantity}x
+                  </span>
+                  <span className="min-w-0 break-words">
+                    {item.product_name_snapshot}
+                    {item.variant_snapshot ? ` (${item.variant_snapshot})` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            {order.notes && (
+              <div className="flex items-start gap-2 rounded-md border border-primary/40 bg-secondary px-3 py-2 text-xs text-foreground">
+                <MessageSquareText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                <p className="line-clamp-2 font-medium">{order.notes}</p>
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
+            <div className="min-w-0">
+              <span className="block text-[11px] font-medium text-muted-foreground">
+                Total a pagar
+              </span>
+              <span className="text-lg font-bold text-primary">
+                {formatCurrency(Number(order.total))}
+              </span>
+            </div>
+
+            <div
+              className="flex shrink-0 items-center gap-1.5"
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.stopPropagation()}
+            >
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                aria-label={`Eliminar pedido ${formatOrderNumber(order.order_number)}`}
+                title="Eliminar pedido"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setConfirmDeleteOpen(true);
+                }}
+                disabled={isCompleting || isDeleting}
+                className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+
+              {isPending && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={handleQuickComplete}
+                  disabled={isCompleting || isDeleting}
+                  className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {isCompleting ? "Completando..." : "Completar"}
+                </Button>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <AlertDialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
+        <AlertDialogContent
+          className="bg-popover"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              ¿Eliminar el pedido {formatOrderNumber(order.order_number)}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción eliminará el pedido de {order.customer_name} de forma
+              permanente y no sumará al monto total vendido de la jornada.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Volver</AlertDialogCancel>
             <Button
               type="button"
-              size="sm"
-              onClick={handleQuickComplete}
-              onKeyDown={(e) => e.stopPropagation()}
-              disabled={isCompleting}
-              className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
+              variant="destructive"
+              onClick={handleDelete}
+              disabled={isDeleting}
             >
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              {isCompleting ? "Completando..." : "Completar"}
+              {isDeleting ? "Eliminando..." : "Sí, eliminar"}
             </Button>
-          )}
-        </div>
-      </CardContent>
-    </Card>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
