@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -7,7 +8,19 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Trash2,
 } from "lucide-react";
+import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/shared/components/ui/alert-dialog";
+import { deleteClosedSessionAction } from "@/features/sessions/actions/session-actions";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -97,6 +110,10 @@ export function ClosedSessionsList({
   selectedSessionId,
 }: ClosedSessionsListProps) {
   const router = useRouter();
+  const [sessionToDelete, setSessionToDelete] = useState<DailySession | null>(
+    null
+  );
+  const [isDeleting, startDeleting] = useTransition();
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const showActive = Boolean(activeSession && page === 1 && month === "all");
   const allSessions =
@@ -104,6 +121,27 @@ export function ClosedSessionsList({
 
   const startIndex = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
   const endIndex = Math.min(page * pageSize, totalCount);
+
+  function handleDeleteSession() {
+    if (!sessionToDelete) return;
+    const target = sessionToDelete;
+    startDeleting(async () => {
+      const result = await deleteClosedSessionAction({ sessionId: target.id });
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success(
+        `Registro del ${formatDate(target.business_date + "T12:00:00")} eliminado.`
+      );
+      setSessionToDelete(null);
+      if (target.id === selectedSessionId) {
+        router.push(buildGananciasUrl({ month, page }));
+      } else {
+        router.refresh();
+      }
+    });
+  }
 
   return (
     <Card className="bg-card">
@@ -163,51 +201,68 @@ export function ClosedSessionsList({
                 });
 
                 return (
-                  <Link
+                  <div
                     key={session.id}
-                    href={href}
-                    className={`block rounded-lg border p-3.5 transition-colors active:scale-[0.99] ${
+                    className={`flex items-stretch justify-between gap-2 rounded-lg border p-3.5 transition-colors ${
                       isSelected
                         ? "border-primary bg-secondary/40"
                         : "border-border bg-background/60 hover:border-primary/50"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="truncate font-semibold text-foreground">
-                          {formatDate(session.business_date + "T12:00:00")}
-                        </span>
-                        <Badge
-                          className={
-                            isOpen
-                              ? "shrink-0 bg-success text-primary-foreground"
-                              : "shrink-0 bg-secondary text-secondary-foreground"
-                          }
-                        >
-                          {isOpen ? "En curso" : "Cerrado"}
-                        </Badge>
+                    <Link href={href} className="min-w-0 flex-1 active:scale-[0.99]">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="truncate font-semibold text-foreground">
+                            {formatDate(session.business_date + "T12:00:00")}
+                          </span>
+                          <Badge
+                            className={
+                              isOpen
+                                ? "shrink-0 bg-success text-primary-foreground"
+                                : "shrink-0 bg-secondary text-secondary-foreground"
+                            }
+                          >
+                            {isOpen ? "En curso" : "Cerrado"}
+                          </Badge>
+                        </div>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                       </div>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    </div>
 
-                    <div className="mt-2 flex items-end justify-between gap-2 text-xs">
-                      <div className="space-y-0.5 text-muted-foreground">
-                        <p>
-                          {formatTime(session.opened_at)}
-                          {session.closed_at
-                            ? ` – ${formatTime(session.closed_at)}`
-                            : " – En curso"}
-                        </p>
-                        <p className="font-medium text-foreground">
-                          {ordersCount}{" "}
-                          {ordersCount === 1 ? "orden" : "órdenes"}
-                        </p>
+                      <div className="mt-2 flex items-end justify-between gap-2 text-xs">
+                        <div className="space-y-0.5 text-muted-foreground">
+                          <p>
+                            {formatTime(session.opened_at)}
+                            {session.closed_at
+                              ? ` – ${formatTime(session.closed_at)}`
+                              : " – En curso"}
+                          </p>
+                          <p className="font-medium text-foreground">
+                            {ordersCount}{" "}
+                            {ordersCount === 1 ? "orden" : "órdenes"}
+                          </p>
+                        </div>
+                        <span className="text-lg font-bold text-primary">
+                          {formatCurrency(totalSales)}
+                        </span>
                       </div>
-                      <span className="text-lg font-bold text-primary">
-                        {formatCurrency(totalSales)}
-                      </span>
-                    </div>
-                  </Link>
+                    </Link>
+
+                    {!isOpen && (
+                      <div className="flex items-center border-l border-border pl-2">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Eliminar registro del ${formatDate(session.business_date + "T12:00:00")}`}
+                          title="Eliminar día trabajado"
+                          onClick={() => setSessionToDelete(session)}
+                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>
@@ -221,7 +276,7 @@ export function ClosedSessionsList({
                     <TableHead>Estado</TableHead>
                     <TableHead className="text-center">Órdenes</TableHead>
                     <TableHead className="text-right">Total del Día</TableHead>
-                    <TableHead className="w-36 text-right">Acción</TableHead>
+                    <TableHead className="w-44 text-right">Acción</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -280,27 +335,42 @@ export function ClosedSessionsList({
                         <TableCell className="text-right font-bold text-primary">
                           {formatCurrency(totalSales)}
                         </TableCell>
-                        <TableCell className="w-36 text-right">
-                          <Button
-                            asChild
-                            size="sm"
-                            variant={isSelected ? "default" : "outline"}
-                            className="w-28 justify-center gap-1.5"
-                          >
-                            <Link href={href}>
-                              {isSelected ? (
-                                <>
-                                  <ChevronUp className="h-3.5 w-3.5" />
-                                  Ocultar
-                                </>
-                              ) : (
-                                <>
-                                  <ChevronDown className="h-3.5 w-3.5" />
-                                  Ver detalle
-                                </>
-                              )}
-                            </Link>
-                          </Button>
+                        <TableCell className="w-44 text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Button
+                              asChild
+                              size="sm"
+                              variant={isSelected ? "default" : "outline"}
+                              className="w-28 justify-center gap-1.5"
+                            >
+                              <Link href={href}>
+                                {isSelected ? (
+                                  <>
+                                    <ChevronUp className="h-3.5 w-3.5" />
+                                    Ocultar
+                                  </>
+                                ) : (
+                                  <>
+                                    <ChevronDown className="h-3.5 w-3.5" />
+                                    Ver detalle
+                                  </>
+                                )}
+                              </Link>
+                            </Button>
+                            {!isOpen && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon-sm"
+                                aria-label={`Eliminar registro del ${formatDate(session.business_date + "T12:00:00")}`}
+                                title="Eliminar día trabajado"
+                                onClick={() => setSessionToDelete(session)}
+                                className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </div>
                         </TableCell>
                       </TableRow>
                     );
@@ -365,6 +435,40 @@ export function ClosedSessionsList({
           </div>
         )}
       </CardContent>
+
+      <AlertDialog
+        open={Boolean(sessionToDelete)}
+        onOpenChange={(open) => {
+          if (!open) setSessionToDelete(null);
+        }}
+      >
+        <AlertDialogContent className="bg-popover">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              ¿Eliminar registro del{" "}
+              {sessionToDelete
+                ? formatDate(sessionToDelete.business_date + "T12:00:00")
+                : ""}
+              ?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción eliminará permanentemente esta jornada cerrada y todos
+              sus pedidos asociados. No se puede deshacer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Volver</AlertDialogCancel>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleDeleteSession}
+              disabled={isDeleting}
+            >
+              {isDeleting ? "Eliminando..." : "Sí, eliminar"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

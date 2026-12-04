@@ -72,3 +72,37 @@ export async function closeSessionAction(
   revalidatePath("/ganancias");
   return ok(data);
 }
+
+/**
+ * Elimina de forma atómica una jornada cerrada y todos sus pedidos asociados.
+ */
+export async function deleteClosedSessionAction(
+  input: unknown
+): Promise<ActionResult<{ id: string }>> {
+  const parsed = closeSessionSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail(parsed.error.issues[0]?.message ?? "ID de jornada inválido.");
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_closed_session", {
+    p_session_id: parsed.data.sessionId,
+  });
+
+  if (error) {
+    const msg = error.message ?? "";
+    if (msg.includes("SESSION_NOT_CLOSED")) {
+      return fail(
+        "No puedes eliminar una jornada que sigue abierta. Ciérrala primero."
+      );
+    }
+    if (msg.includes("SESSION_NOT_FOUND")) {
+      return fail("La jornada seleccionada no existe.");
+    }
+    return fail(msg || "No se pudo eliminar el registro del día trabajado.");
+  }
+
+  revalidatePath("/", "layout");
+  revalidatePath("/ganancias");
+  return ok({ id: parsed.data.sessionId });
+}

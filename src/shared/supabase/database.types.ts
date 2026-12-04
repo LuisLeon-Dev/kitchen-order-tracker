@@ -205,6 +205,12 @@ export interface Database {
         };
         Returns: Database["public"]["Tables"]["daily_sessions"]["Row"];
       };
+      delete_closed_session: {
+        Args: {
+          p_session_id: string;
+        };
+        Returns: string;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

@@ -13,8 +13,10 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card";
 import { openSessionAction } from "../actions/session-actions";
+import { useOrdersSubscription } from "@/features/orders/hooks/use-orders-subscription";
 
 export function StartDayScreen() {
+  useOrdersSubscription(null);
   const [isPending, startTransition] = useTransition();
 
   function handleStartDay() {

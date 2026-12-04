@@ -33,12 +33,18 @@ export function FifoBoard({
 }: FifoBoardProps) {
   useOrdersSubscription(session.id);
 
-  const [selectedOrder, setSelectedOrder] = useState<OrderWithItems | null>(
-    null
-  );
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<OrderWithItems | null>(null);
+
+  const selectedOrder = useMemo(
+    () =>
+      selectedOrderId
+        ? (orders.find((o) => o.id === selectedOrderId) ?? null)
+        : null,
+    [orders, selectedOrderId]
+  );
 
   const pendingOrders = useMemo(
     () => orders.filter((o) => o.status === "pending"),
@@ -64,7 +70,7 @@ export function FifoBoard({
   );
 
   function handleSelectOrder(order: OrderWithItems) {
-    setSelectedOrder(order);
+    setSelectedOrderId(order.id);
     setDetailOpen(true);
   }
 
