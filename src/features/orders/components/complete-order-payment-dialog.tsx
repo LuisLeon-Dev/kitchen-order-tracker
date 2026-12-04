@@ -18,7 +18,7 @@ import { formatCurrency, formatOrderNumber } from "@/shared/lib/formatters";
 import { cn } from "@/shared/lib/utils";
 import { completeOrderAction } from "../actions/order-actions";
 
-const QUICK_BILLS = [1, 5, 10, 20] as const;
+const QUICK_BILLS = [5, 10, 15, 20] as const;
 
 interface CompleteOrderPaymentDialogProps {
   order: {
