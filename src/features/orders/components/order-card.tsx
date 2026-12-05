@@ -79,7 +79,7 @@ export function OrderCard({ order, onSelect }: OrderCardProps) {
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 space-y-0 px-4 pb-0">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-mono text-lg font-bold text-foreground">
+              <span className="font-mono text-xl font-bold text-foreground">
                 {formatOrderNumber(order.order_number)}
               </span>
               <span className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -87,7 +87,7 @@ export function OrderCard({ order, onSelect }: OrderCardProps) {
                 {formatTime(order.created_at)}
               </span>
             </div>
-            <CardTitle className="mt-1 truncate text-base font-semibold text-foreground">
+            <CardTitle className="mt-1 truncate text-lg font-bold text-foreground">
               {order.customer_name}
             </CardTitle>
           </div>
@@ -105,7 +105,7 @@ export function OrderCard({ order, onSelect }: OrderCardProps) {
 
         <CardContent className="flex flex-1 flex-col justify-between gap-3 px-4 pt-1">
           <div className="space-y-3">
-            <ul className="space-y-1 text-sm text-foreground">
+            <ul className="space-y-1.5 text-lg font-bold leading-snug text-foreground">
               {order.order_items.map((item) => (
                 <li key={item.id} className="flex items-baseline gap-1.5">
                   <span className="shrink-0 font-bold text-primary">
@@ -120,9 +120,9 @@ export function OrderCard({ order, onSelect }: OrderCardProps) {
             </ul>
 
             {order.notes && (
-              <div className="flex items-start gap-2 rounded-md border border-primary/40 bg-secondary px-3 py-2 text-xs text-foreground">
-                <MessageSquareText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                <p className="line-clamp-2 font-medium">{order.notes}</p>
+              <div className="flex items-start gap-2 rounded-md border border-primary/40 bg-secondary px-3 py-2 text-sm text-foreground">
+                <MessageSquareText className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <p className="line-clamp-3 font-bold">{order.notes}</p>
               </div>
             )}
           </div>
@@ -132,7 +132,7 @@ export function OrderCard({ order, onSelect }: OrderCardProps) {
               <span className="block text-[11px] font-medium text-muted-foreground">
                 Total a pagar
               </span>
-              <span className="text-lg font-bold text-primary">
+              <span className="text-xl font-bold text-primary">
                 {formatCurrency(Number(order.total))}
               </span>
               {!isPending && (
