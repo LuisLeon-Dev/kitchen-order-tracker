@@ -129,14 +129,14 @@ export function OrderCard({ order, onSelect }: OrderCardProps) {
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
             <div className="min-w-0">
-              <span className="block text-[11px] font-medium text-muted-foreground">
+              <span className="block text-sm font-semibold text-muted-foreground">
                 Total a pagar
               </span>
-              <span className="text-xl font-bold text-primary">
+              <span className="text-3xl font-extrabold leading-none text-primary">
                 {formatCurrency(Number(order.total))}
               </span>
               {!isPending && (
-                <span className="block text-[11px] text-muted-foreground">
+                <span className="block text-xs text-muted-foreground">
                   Pagó {formatCurrency(amountPaid)} · Cambio{" "}
                   {formatCurrency(changeGiven)}
                 </span>
